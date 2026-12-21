@@ -1,19 +1,20 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
-    <img alt="usbuntu: a full Ubuntu on a USB stick, straight from the terminal" src="docs/images/banner-light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jpsanders/usbuntu/main/docs/images/banner-dark.png">
+    <img alt="usbuntu: a full Ubuntu on a USB stick, straight from the terminal" src="https://raw.githubusercontent.com/jpsanders/usbuntu/main/docs/images/banner-light.png" width="100%">
   </picture>
 </p>
 
 <p align="center">
   <a href="https://github.com/jpsanders/usbuntu/actions/workflows/dev.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/jpsanders/usbuntu/dev.yml?branch=main&label=CI&logo=github"></a>
-  <a href="https://github.com/jpsanders/usbuntu/releases/latest"><img alt="Release 1.2.0" src="https://img.shields.io/badge/release-1.2.0-a95719"></a>
+  <a href="https://github.com/jpsanders/usbuntu/releases/latest"><img alt="Release 1.3.0" src="https://img.shields.io/badge/release-1.3.0-a95719"></a>
+  <a href="https://pypi.org/project/usbuntu/"><img alt="PyPI usbuntu" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpypi.org%2Fpypi%2Fusbuntu%2Fjson&query=%24.info.version&label=pypi&logo=pypi&logoColor=white&color=a95719"></a>
   <a href="https://www.python.org/downloads/"><img alt="Python 3.14 and 3.15" src="https://img.shields.io/badge/python-3.14%20%7C%203.15-3776AB?logo=python&logoColor=white"></a>
   <img alt="Ubuntu 24.04 and later" src="https://img.shields.io/badge/ubuntu-24.04%2B-E95420?logo=ubuntu&logoColor=white">
   <img alt="Secure Boot on or off" src="https://img.shields.io/badge/secure%20boot-on%20or%20off-2ea44f">
-  <a href="#with-an-ai-agent"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-a95719"></a>
+  <a href="https://github.com/jpsanders/usbuntu#with-an-ai-agent"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-a95719"></a>
   <a href="https://mypy-lang.org/"><img alt="mypy strict" src="https://img.shields.io/badge/mypy-strict-2a6db2"></a>
-  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
+  <a href="https://github.com/jpsanders/usbuntu/blob/main/LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
   <a href="https://github.com/jpsanders/usbuntu/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/jpsanders/usbuntu?style=flat&logo=github&color=a95719"></a>
 </p>
 
@@ -25,7 +26,7 @@ bootloader, and hands you a full Ubuntu that keeps its files, takes updates and 
 in your pocket.
 
 ```sh
-uv tool install git+https://github.com/jpsanders/usbuntu@1.2.0
+uv tool install usbuntu
 usbuntu devices
 sudo usbuntu install ubuntu-26.04.1-desktop-amd64.iso --username you
 ```
@@ -38,10 +39,10 @@ It needs Python 3.14 or later on any Linux machine that can mount things; Ubuntu
 box, and uv fetches a Python if yours is older.
 
 ```sh
-uv tool install git+https://github.com/jpsanders/usbuntu@1.2.0
+uv tool install usbuntu
 ```
 
-`pipx install git+https://github.com/jpsanders/usbuntu@1.2.0` works too.
+`pip install usbuntu` and `pipx install usbuntu` work too.
 
 ## Use
 
@@ -64,6 +65,7 @@ Every variable:
 | Full or reduced desktop | `--flavor full\|minimal` | `full` |
 | Language layers | `--language en` | `en` |
 | Snap | `--remove-snap` | kept |
+| Secure Boot key updates written to the PCs the stick boots | `--allow-secure-boot-updates` | never (masked) |
 | Extra apt packages | `--packages curl,vim,git` | none |
 | Bundled extras | `--with opencode`, `--with claude-code`, `--with build-tools` | none |
 | Target disk | `--device /dev/sda` | the one safe disk found |
@@ -94,7 +96,7 @@ never echo a password, read the log after a failure. Install it as a Claude Code
 ```
 
 On Claude Code before 2.1.275: `/plugin marketplace add jpsanders/usbuntu`, then `/plugin install usbuntu@usbuntu`.
-Other agents read [`skills/usbuntu/SKILL.md`](skills/usbuntu/SKILL.md) as it is. `usbuntu devices --json` gives an
+Other agents read [`skills/usbuntu/SKILL.md`](https://github.com/jpsanders/usbuntu/blob/main/skills/usbuntu/SKILL.md) as it is. `usbuntu devices --json` gives an
 agent the disk verdicts as data, and `usbuntu guide` prints the whole manual.
 
 There is no MCP server, on purpose: erasing a disk as root should stay a decision a person makes at a terminal.
@@ -130,6 +132,12 @@ Every step in that pipeline exists because its absence broke a real install:
 
 - The stick must be at least 8 GiB and the machine must boot with UEFI. The result boots with Secure Boot on or off,
   because the chain is the same signed shim Ubuntu ships.
+- **The stick never writes Secure Boot keys into the PCs it boots.** Ubuntu's `secureboot-db.service` runs at every
+  boot and appends Microsoft's revocation list (dbx) to the firmware of whatever machine it is in. On a Windows PC with
+  BitLocker that changes PCR 7, and the next Windows start asks for the 48 digit recovery key. usbuntu masks the service
+  by default. `--allow-secure-boot-updates` keeps it on; only use it for a stick that boots machines you have no
+  BitLocker on, or whose recovery keys you hold. On a stick made by an older usbuntu, run
+  `sudo systemctl mask --now secureboot-db.service` before you boot it on any Windows PC.
 - `--remove-snap` purges snapd and holds it back. Firefox and the Snap Store go with it; install a deb browser in
   `--packages` if you want one.
 - A failed run costs little: the completed system copy is marked on the stick and the next run resumes from it instead
@@ -142,7 +150,7 @@ Every step in that pipeline exists because its absence broke a real install:
 ## The manual
 
 `usbuntu guide` prints the full manual for people and agents, `usbuntu man` shows it as a man page, and
-`usbuntu man --install` makes `man usbuntu` work. The source is [`docs/MANUAL.md`](docs/MANUAL.md).
+`usbuntu man --install` makes `man usbuntu` work. The source is [`docs/MANUAL.md`](https://github.com/jpsanders/usbuntu/blob/main/docs/MANUAL.md).
 
 ## Develop
 
@@ -152,8 +160,8 @@ make checks
 ```
 
 `make checks` runs isort, black, editorconfig-checker, darglint, flake8, mypy in strict mode, bandit, the man page
-check and pytest with coverage, the same as CI. Tests never touch a real disk. See [CONTRIBUTING.md](CONTRIBUTING.md)
-and [AGENTS.md](AGENTS.md).
+check and pytest with coverage, the same as CI. Tests never touch a real disk. See [CONTRIBUTING.md](https://github.com/jpsanders/usbuntu/blob/main/CONTRIBUTING.md)
+and [AGENTS.md](https://github.com/jpsanders/usbuntu/blob/main/AGENTS.md).
 
 ## Star history
 
